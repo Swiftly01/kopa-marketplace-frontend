@@ -118,131 +118,100 @@ type ChartTooltipContentProps = {
 const ChartTooltipContent = React.forwardRef<
   HTMLDivElement,
   ChartTooltipContentProps
->(
-  (
-    {
-      active,
-      payload,
-      className,
-      indicator = "dot",
-      hideLabel = false,
-      hideIndicator = false,
-      label,
-      labelFormatter,
-      labelClassName,
-      formatter,
-      color,
-      nameKey,
-      labelKey,
-    },
-    ref,
-  ) => {
-    const { config } = useChart();
+>((props: ChartTooltipContentProps, ref) => {
+  const {
+    active,
+    payload = [],
+    className,
+    indicator = "dot",
+    hideLabel = false,
+    hideIndicator = false,
+    label,
+    labelFormatter,
+    labelClassName,
+    formatter,
+    color,
+    nameKey,
+    labelKey,
+  } = props;
 
-    const tooltipLabel = React.useMemo(() => {
-      if (hideLabel || !payload?.length) return null;
+  const { config } = useChart();
 
-      const [item] = payload;
-      const key = `${labelKey || item?.dataKey || item?.name || "value"}`;
-      const itemConfig = getPayloadConfigFromPayload(config, item, key);
+  const tooltipLabel = React.useMemo(() => {
+    if (hideLabel || !payload.length) return null;
 
-      const value =
-        !labelKey && typeof label === "string"
-          ? config[label as keyof typeof config]?.label || label
-          : itemConfig?.label;
+    const [item] = payload;
+    const key = `${labelKey || item?.dataKey || item?.name || "value"}`;
+    const itemConfig = getPayloadConfigFromPayload(config, item, key);
 
-      if (labelFormatter) {
-        return (
-          <div className={cn("font-medium", labelClassName)}>
-            {labelFormatter(value, payload)}
-          </div>
-        );
-      }
+    const value =
+      !labelKey && typeof label === "string"
+        ? config[label as keyof typeof config]?.label || label
+        : itemConfig?.label;
 
-      if (!value) return null;
-
-      return <div className={cn("font-medium", labelClassName)}>{value}</div>;
-    }, [
-      label,
-      labelFormatter,
-      payload,
-      hideLabel,
-      labelClassName,
-      config,
-      labelKey,
-    ]);
-
-    if (!active || !payload?.length) return null;
-
-    const nestLabel = payload.length === 1 && indicator !== "dot";
-
-    return (
-      <div
-        ref={ref}
-        className={cn(
-          "grid min-w-[8rem] gap-1.5 rounded-lg border bg-background px-2.5 py-1.5 text-xs shadow-xl",
-          className,
-        )}
-      >
-        {!nestLabel ? tooltipLabel : null}
-
-        <div className="grid gap-1.5">
-          {payload
-            .filter((item) => item.type !== "none")
-            .map((item, index) => {
-              const key = `${nameKey || item.name || item.dataKey || "value"}`;
-              const itemConfig = getPayloadConfigFromPayload(config, item, key);
-
-              const indicatorColor =
-                color || (item.payload as any)?.fill || item.color;
-
-              return (
-                <div
-                  key={String(item.dataKey)}
-                  className={cn(
-                    "flex w-full flex-wrap items-stretch gap-2",
-                    indicator === "dot" && "items-center",
-                  )}
-                >
-                  {formatter && item.value !== undefined && item.name ? (
-                    formatter(item.value, item.name, item, index, item.payload)
-                  ) : (
-                    <>
-                      {itemConfig?.icon ? (
-                        <itemConfig.icon />
-                      ) : (
-                        !hideIndicator && (
-                          <div
-                            className="shrink-0 rounded-[2px]"
-                            style={{
-                              backgroundColor: indicatorColor,
-                              borderColor: indicatorColor,
-                            }}
-                          />
-                        )
-                      )}
-
-                      <div className="flex justify-between flex-1">
-                        <span className="text-muted-foreground">
-                          {itemConfig?.label || item.name}
-                        </span>
-
-                        {item.value !== undefined && (
-                          <span className="font-mono font-medium tabular-nums">
-                            {Number(item.value).toLocaleString()}
-                          </span>
-                        )}
-                      </div>
-                    </>
-                  )}
-                </div>
-              );
-            })}
+    if (labelFormatter) {
+      return (
+        <div className={cn("font-medium", labelClassName)}>
+          {labelFormatter(value, payload)}
         </div>
+      );
+    }
+
+    if (!value) return null;
+
+    return <div className={cn("font-medium", labelClassName)}>{value}</div>;
+  }, [
+    label,
+    labelFormatter,
+    payload,
+    hideLabel,
+    labelClassName,
+    config,
+    labelKey,
+  ]);
+
+  if (!active || !payload.length) return null;
+
+  return (
+    <div
+      ref={ref}
+      className={cn(
+        "grid min-w-[8rem] gap-1.5 rounded-lg border bg-background px-2.5 py-1.5 text-xs shadow-xl",
+        className,
+      )}
+    >
+      <div className="grid gap-1.5">
+        {payload.map((item: any, index: number) => {
+          const key = `${nameKey || item.name || item.dataKey || "value"}`;
+          const itemConfig = getPayloadConfigFromPayload(config, item, key);
+
+          const indicatorColor = color || item?.payload?.fill || item?.color;
+
+          return (
+            <div key={String(item.dataKey)} className="flex items-center gap-2">
+              {!hideIndicator && (
+                <div
+                  className="h-2 w-2 rounded-[2px]"
+                  style={{ backgroundColor: indicatorColor }}
+                />
+              )}
+
+              <span className="text-muted-foreground">
+                {itemConfig?.label || item.name}
+              </span>
+
+              {item.value !== undefined && (
+                <span className="ml-auto font-mono">
+                  {Number(item.value).toLocaleString()}
+                </span>
+              )}
+            </div>
+          );
+        })}
       </div>
-    );
-  },
-);
+    </div>
+  );
+});
 
 ChartTooltipContent.displayName = "ChartTooltip";
 
